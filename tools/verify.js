@@ -531,7 +531,15 @@ const firstLink = (linksArr[0] && linksArr[0].id) || linkFiles[0].replace(/\.md$
 const detailFile = path.join(linksDir, firstLink + '.html');
 ok(fs.existsSync(detailFile), '生成静态详情页 links/<id>.html');
 const detailSrc = fs.existsSync(detailFile) ? fs.readFileSync(detailFile, 'utf8') : '';
-ok(/阅读原文/.test(detailSrc), '详情页带「阅读原文」外链（指向原站）');
+// 原文外链：只对「填了 url」的荐读要求出现「阅读原文」。
+// 纯存档条目（如无出处的 docx 转录）url 留空，不应被误判失败。
+const withUrl = linksArr.find(function (l) { return l && String(l.url || '').trim(); });
+const withUrlFile = withUrl ? path.join(linksDir, withUrl.id + '.html') : '';
+const withUrlSrc = withUrlFile && fs.existsSync(withUrlFile) ? fs.readFileSync(withUrlFile, 'utf8') : '';
+ok(!!withUrl && /阅读原文/.test(withUrlSrc), '有 url 的荐读详情页带「阅读原文」外链（指向原站）');
+const firstHasUrl = linksArr[0] && String(linksArr[0].url || '').trim();
+ok(firstHasUrl || !/class="link-origin-url"/.test(detailSrc),
+   '无 url 的荐读详情页不渲染原文外链锚点');
 ok(/og:image" content="https:\/\//.test(detailSrc), '详情页 og:image 是绝对地址');
 ok(/class="article-body"/.test(detailSrc), '全文写进静态 HTML，不依赖 JS 渲染');
 ok(!/<script>\s*window\.__POST_ID__/.test(detailSrc), '详情页不会误注入文章 id');

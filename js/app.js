@@ -1588,9 +1588,23 @@ function initLinks() {
 }
 
 /* 荐读详情页：正文由构建时写死在 HTML 里（便于微信/搜索直接读到），
-   这里只补顶栏、页脚等外壳，不做二次渲染 */
+   这里只补顶栏、页脚等外壳，不做二次渲染。
+   分享条是交互组件，动态插到正文后，不写进静态 HTML（不影响抓取）。 */
 function initLinkPage() {
   renderShell("links.html");
+  var article = document.querySelector(".link-article");
+  if (!article) return;
+  var body = article.querySelector(".article-body");
+  if (!body) return;
+  var titleEl = article.querySelector(".link-title");
+  var noteEl = article.querySelector(".link-note");
+  var title = titleEl ? titleEl.textContent.trim() : document.title;
+  var excerpt = noteEl ? noteEl.textContent.trim() : "";
+  var p = { title: title, excerpt: excerpt };
+  var url = currentUrl();
+  var shareTitle = title + " · " + SITE.title;
+  body.insertAdjacentHTML("afterend", shareBarHTML(p, url, shareTitle));
+  bindShareBar(article, url);
 }
 
 document.addEventListener("DOMContentLoaded", function () {

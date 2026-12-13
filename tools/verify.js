@@ -543,6 +543,15 @@ ok(firstHasUrl || !/class="link-origin-url"/.test(detailSrc),
 ok(/og:image" content="https:\/\//.test(detailSrc), '详情页 og:image 是绝对地址');
 ok(/class="article-body"/.test(detailSrc), '全文写进静态 HTML，不依赖 JS 渲染');
 ok(!/<script>\s*window\.__POST_ID__/.test(detailSrc), '详情页不会误注入文章 id');
+// 荐读页分享条：initLinkPage 动态插入正文后（DOM 桩不跑 link 页，用源码级断言）
+const linkShareSrc = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+const initLinkFn = (linkShareSrc.match(/function initLinkPage\(\)\s*\{[\s\S]*?\n\}/) || [''])[0];
+ok(/insertAdjacentHTML\("afterend",\s*shareBarHTML/.test(initLinkFn),
+   '荐读详情页在正文后插入分享条');
+ok(/bindShareBar\(article,\s*url\)/.test(initLinkFn),
+   '荐读详情页给分享条绑定微信/复制事件');
+ok(/var p = \{ title: title, excerpt: excerpt \}/.test(initLinkFn),
+   '荐读分享条用文章标题与评语做分享文案');
 
 // 荐读页自身的分享图也必须是绝对地址（相对路径微信抓不到）
 const linksPageSrc = fs.readFileSync(path.join(ROOT, 'links.html'), 'utf8');
